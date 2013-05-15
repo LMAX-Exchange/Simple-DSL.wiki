@@ -10,9 +10,9 @@ Writing automated acceptance tests is an integral part of our process, not a sid
 
 ## What next?
 
-1. [Showcase](Showcase) - example with high level overview
-1. [Layers](Layers) - brief description of design layers in an acceptance test
-1. [DSL Layer](DslLayer) - detailed description of DSL layer
-1. [Miscellaneous notes](MiscNotes) - some notes about things we've learnt
-1. [Patterns](Patterns) - descriptions of a few patterns we've used
-1. [Examples](Examples) - further examples
+1. [Showcase](wiki/Showcase) - example with high level overview
+1. [Layers](wiki/Layers) - brief description of design layers in an acceptance test
+1. [DSL Layer](wiki/DslLayer) - detailed description of DSL layer
+1. [Miscellaneous notes](wiki/MiscNotes) - some notes about things we've learnt
+1. [Patterns](wiki/Patterns) - descriptions of a few patterns we've used
+1. [Examples](wiki/Examples) - further examples
