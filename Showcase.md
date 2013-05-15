@@ -58,7 +58,7 @@ The test is written in Java, as a normal JUnit test that can be run from an IDE 
 
 ### It's Simple Java
 
-We only use a subset of the Java language syntax. I call it Simple Java. We don't declare fields in the test class, don't use variables or constants, don't use expressions (not even String concatenation), don't use private methods, don't use branching or looping, and so on. We even stick to !RuntimeExceptions, just so we don't have to declare checked exceptions on each method. All of our tests look like the one above – more complicated tests just call more methods and use more parameters.
+We only use a subset of the Java language syntax. I call it Simple Java. We don't declare fields in the test class, don't use variables or constants, don't use expressions (not even String concatenation), don't use private methods, don't use branching or looping, and so on. We even stick to RuntimeExceptions, just so we don't have to declare checked exceptions on each method. All of our tests look like the one above – more complicated tests just call more methods and use more parameters.
 
 This minimalism is self-imposed and keeps the tests easy on the eye and makes them more accessible to non-technical people. It's also for aesthetics. If you can reduce the amount going on, it makes the tests easier to read, as all you have left is the essence of the test, not a mass of different syntax. You don't have to track which bracket matches up with which, or which context you're in if you're using a fluent-style interface. It's just simple.
 
@@ -72,12 +72,12 @@ Introducing variables would also tempt you into using expressions, which deviate
 
 ### Domain Specific Language
 
-The test extends !DslTestCase, which exposes several fields like publicAPI, adminAPI and tradingUI. These are used to drive different parts of the system under test. Each of these fields exposes various methods like createUser() and placeOrder(), which can take various parameters. The fields, the methods on them and their parameters combine to form a Domain Specific Language, or DSL.
+The test extends DslTestCase, which exposes several fields like publicAPI, adminAPI and tradingUI. These are used to drive different parts of the system under test. Each of these fields exposes various methods like createUser() and placeOrder(), which can take various parameters. The fields, the methods on them and their parameters combine to form a Domain Specific Language, or DSL.
 
     // adminAPI is a DSL field, createInstrument() is a DSL method and name is a DSL parameter
     adminAPI.createInstrument("name: FTSE100");
 
-The DSL provides an unambiguous, well-defined way of interacting with the system under test. It's a shared vocabulary that can be used to describe those interactions, which can be combined and reused in different ways in different tests.  Pre-defining the fields in !DslTestCase reinforces the language because everyone knows what those fields are called. An alternative might be to create the necessary fields in each test, but you'd lose the consistent naming and the shared vocabulary would suffer.
+The DSL provides an unambiguous, well-defined way of interacting with the system under test. It's a shared vocabulary that can be used to describe those interactions, which can be combined and reused in different ways in different tests.  Pre-defining the fields in DslTestCase reinforces the language because everyone knows what those fields are called. An alternative might be to create the necessary fields in each test, but you'd lose the consistent naming and the shared vocabulary would suffer.
 
 One problem we've encountered is when you want to use more than one instance of a pre-defined field, such as allowing two users to connect on the publicAPI at the same time. Our solution was to keep things a simple as possible and just declare three fields: publicAPI, publicAPI2 and publicAPI3 that should cater for all eventualities. It's not ideal, but it's simple and works. The secondary instances aren't used often, so most of the time you just see publicAPI being used.
 
