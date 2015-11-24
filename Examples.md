@@ -2,50 +2,52 @@
 
 Here are some more examples, just to give you an idea of how we use our DSL.
 
-    public class OrderBookOpenAndCloseNotificationAcceptanceTest extends DslTestCase
+```java
+public class OrderBookOpenAndCloseNotificationAcceptanceTest extends DslTestCase
+{
+    @Before
+    public void setUp()
     {
-        @Before
-        public void setUp()
-        {
-            dsl.enableTimeMachine("timeTravelTo: <next weekday>");
-            dsl.createTimePoint("name: origin", "value: <now>");
-            dsl.createTimePoint("name: open", "value: origin plus 1 weekdayCalendarOpenOffset");
-            dsl.createTimePoint("name: close", "value: origin plus 1 weekdayCalendarCloseOffset");
-            dsl.createTimePoint("name: nextOpen", "value: open plus 1 weekday");
-            dsl.waitUntil("open");
-    
-            registrationAPI.createUser("user", "accountType: STANDARD_TRADER");
-            registrationAPI.createUser("marketMaker", "accountType: MARKET_MAKER");
-            publicAPI.login("user");
-            tradingUI.login("user");
-            fixAPI.login("marketMaker");
-    
-            adminAPI.createInstrument("name: instrumentToClose", "calendar: <WeekdayCalendar>");
-            publicAPI.subscribeToOrderBookStatusEvents("instrumentToClose");
-    
-            publicAPI.waitForOrderBookStatus("instrumentToClose", "Opened");
-        }
-    
-        @Test
-        public void shouldDisplayDashForBuyAndSellPricesForAnInstrumentThatIsClosedOnInstrumentPanel()
-        {
-            tradingUI.instrumentSearch.search("instrument: instrumentToClose");
-    
-            fixAPI.placeMassOrder("instrumentToClose", "bid: 10@49.0", "ask: 10@51.0");
-            tradingUI.allInstruments.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: 49.0", "ask: 51.0");
-    
-            dsl.waitUntil("close");
-            publicAPI.waitForOrderBookStatus("instrumentToClose", "Closed");
-    
-            tradingUI.allInstruments.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: -", "ask: -");
-    
-            tradingUI.allInstruments.list.addToWatchlist("instrumentToClose");
-            tradingUI.watchlist.list.checkInstrumentList("instrument: instrumentToClose");
-            tradingUI.watchlist.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: -", "ask: -");
-        }
-    
-        // ...
+        dsl.enableTimeMachine("timeTravelTo: <next weekday>");
+        dsl.createTimePoint("name: origin", "value: <now>");
+        dsl.createTimePoint("name: open", "value: origin plus 1 weekdayCalendarOpenOffset");
+        dsl.createTimePoint("name: close", "value: origin plus 1 weekdayCalendarCloseOffset");
+        dsl.createTimePoint("name: nextOpen", "value: open plus 1 weekday");
+        dsl.waitUntil("open");
+
+        registrationAPI.createUser("user", "accountType: STANDARD_TRADER");
+        registrationAPI.createUser("marketMaker", "accountType: MARKET_MAKER");
+        publicAPI.login("user");
+        tradingUI.login("user");
+        fixAPI.login("marketMaker");
+
+        adminAPI.createInstrument("name: instrumentToClose", "calendar: <WeekdayCalendar>");
+        publicAPI.subscribeToOrderBookStatusEvents("instrumentToClose");
+
+        publicAPI.waitForOrderBookStatus("instrumentToClose", "Opened");
     }
+
+    @Test
+    public void shouldDisplayDashForBuyAndSellPricesForAnInstrumentThatIsClosedOnInstrumentPanel()
+    {
+        tradingUI.instrumentSearch.search("instrument: instrumentToClose");
+
+        fixAPI.placeMassOrder("instrumentToClose", "bid: 10@49.0", "ask: 10@51.0");
+        tradingUI.allInstruments.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: 49.0", "ask: 51.0");
+
+        dsl.waitUntil("close");
+        publicAPI.waitForOrderBookStatus("instrumentToClose", "Closed");
+
+        tradingUI.allInstruments.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: -", "ask: -");
+
+        tradingUI.allInstruments.list.addToWatchlist("instrumentToClose");
+        tradingUI.watchlist.list.checkInstrumentList("instrument: instrumentToClose");
+        tradingUI.watchlist.list.waitForBestBidAndAskPricesForInstrument("instrument: instrumentToClose", "bid: -", "ask: -");
+    }
+
+    // ...
+}
+```
 
 In this test, we set up a market that has orders in it and view the current best buy and sell prices in the UI. When the market closes at the end of the day, we check that the best buy and sell prices are removed from the UI.
 
