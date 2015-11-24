@@ -9,92 +9,97 @@ Every DSL method takes its DSL parameters as a variable number of String paramet
 
 We distinguish between required and optional DSL parameters. Required parameters must always appear first and in the order specified in the method. As we know the position of each required parameter, the name part of the parameter can be omitted for brevity. Optional parameters can appear in any order after the required parameters and should always contain the name part. For example, the createUser() method takes one required parameter named 'name' and several optional parameters, so these are all valid calls:
 
-    // The first parameter is required to be the name parameter:
-    registrationAPI.createUser("name: Bob");
+```java
+// The first parameter is required to be the name parameter:
+registrationAPI.createUser("name: Bob");
 
-    // As it is required, you can omit the name part:
-    registrationAPI.createUser("Bob");
+// As it is required, you can omit the name part:
+registrationAPI.createUser("Bob");
 
-    // Optional parameters follow the first parameter and can be in any order:
-    registrationAPI.createUser("name: Bob", "password: P455w0rd", "title: Mr", "dateOfBirth: 1970-01-01", "currency: EUR", "balance: 1000");
-    registrationAPI.createUser("Bob", "balance: 1000", "currency: USD");
+// Optional parameters follow the first parameter and can be in any order:
+registrationAPI.createUser("name: Bob", "password: P455w0rd", "title: Mr", "dateOfBirth: 1970-01-01", "currency: EUR", "balance: 1000");
+registrationAPI.createUser("Bob", "balance: 1000", "currency: USD");
+```
 
 Some parameters allow multiple values to be passed in. These can be passed in as a single comma-separated parameter value or multiple parameters with the same name. For example, the activateInstruments() method can take multiple parameters named "instrument":
 
-    adminApi.activateInstruments("instrument: FTSE100, DAX");
-    adminApi.activateInstruments("instrument: FTSE100", "instrument: DAX");
-
+```java
+adminApi.activateInstruments("instrument: FTSE100, DAX");
+adminApi.activateInstruments("instrument: FTSE100", "instrument: DAX");
+```
 
 ## Implementing DSL methods
 
 Here's how createUser() is implemented (this is a very cut-down version of the real code):
 
-    package com.lmax.exchange.acceptance.dsl.language;
-    
-    import java.math.BigDecimal;
-    
-    import com.lmax.dslparams.DslParams;
-    import com.lmax.dslparams.OptionalParam;
-    import com.lmax.dslparams.RequiredParam;
-    import com.lmax.exchange.acceptance.dsl.support.TestContext;
-    import com.lmax.exchange.acceptance.framework.driver.SystemDriver;
-    
-    // DSL class
-    public class RegistrationAPI
+```java
+package com.lmax.exchange.acceptance.dsl.language;
+
+import java.math.BigDecimal;
+
+import com.lmax.dslparams.DslParams;
+import com.lmax.dslparams.OptionalParam;
+import com.lmax.dslparams.RequiredParam;
+import com.lmax.exchange.acceptance.dsl.support.TestContext;
+import com.lmax.exchange.acceptance.framework.driver.SystemDriver;
+
+// DSL class
+public class RegistrationAPI
+{
+    private final SystemDriver systemDriver;
+    private final TestContext testContext;
+
+    public RegistrationAPI(final SystemDriver systemDriver, final TestContext testContext)
     {
-        private final SystemDriver systemDriver;
-        private final TestContext testContext;
-    
-        public RegistrationAPI(final SystemDriver systemDriver, final TestContext testContext)
+        this.systemDriver = systemDriver;
+        this.testContext = testContext;
+    }
+
+    // DSL method
+    public void createUser(final String... args)
+    {
+        final DslParams params = new DslParams(args,
+                                               new RequiredParam("name"),
+                                               new OptionalParam("password").setDefault("password"),
+                                               new OptionalParam("title").setDefault("Mrs"),
+                                               new OptionalParam("dateOfBirth").setDefault("1976-06-24"),
+                                               new OptionalParam("currency").setDefault("GBP").setAllowedValues("GBP", "EUR", "USD", "AUD"),
+                                               // lots more parameters ...
+                                               new OptionalParam("balance").setDefault("15000.00"));
+
+        final String alias = params.value("name");
+        final String uniqueUsername = testContext.lookupOrCreateUserName(alias);
+
+        final long accountId = registerUser(uniqueUsername, params);
+
+        creditAccount(accountId, params);
+    }
+
+    private long registerUser(final String username, final DslParams params)
+    {
+        final RegistrationUser registrationUser = new RegistrationUser();
+        registrationUser.setUsername(username);
+        registrationUser.setPassword(params.value("password"));
+        registrationUser.setCurrency(params.value("currency"));
+        registrationUser.setTitle(params.value("title"));
+        registrationUser.setDateOfBirth(params.value("dateOfBirth"));
+
+        final long accountId = systemDriver.getRegistrationDriver().registerUser(registrationUser);
+
+        testContext.storeUserDetails(accountId, registrationUser);
+        return accountId;
+    }
+
+    private void creditAccount(final long accountId, final DslParams params)
+    {
+        final BigDecimal amountToCredit = params.valueAsBigDecimal("balance");
+        if (amountToCredit != null && amountToCredit.compareTo(BigDecimal.ZERO) != 0)
         {
-            this.systemDriver = systemDriver;
-            this.testContext = testContext;
-        }
-    
-        // DSL method
-        public void createUser(final String... args)
-        {
-            final DslParams params = new DslParams(args,
-                                                   new RequiredParam("name"),
-                                                   new OptionalParam("password").setDefault("password"),
-                                                   new OptionalParam("title").setDefault("Mrs"),
-                                                   new OptionalParam("dateOfBirth").setDefault("1976-06-24"),
-                                                   new OptionalParam("currency").setDefault("GBP").setAllowedValues("GBP", "EUR", "USD", "AUD"),
-                                                   // lots more parameters ...
-                                                   new OptionalParam("balance").setDefault("15000.00"));
-    
-            final String alias = params.value("name");
-            final String uniqueUsername = testContext.lookupOrCreateUserName(alias);
-    
-            final long accountId = registerUser(uniqueUsername, params);
-    
-            creditAccount(accountId, params);
-        }
-    
-        private long registerUser(final String username, final DslParams params)
-        {
-            final RegistrationUser registrationUser = new RegistrationUser();
-            registrationUser.setUsername(username);
-            registrationUser.setPassword(params.value("password"));
-            registrationUser.setCurrency(params.value("currency"));
-            registrationUser.setTitle(params.value("title"));
-            registrationUser.setDateOfBirth(params.value("dateOfBirth"));
-    
-            final long accountId = systemDriver.getRegistrationDriver().registerUser(registrationUser);
-    
-            testContext.storeUserDetails(accountId, registrationUser);
-            return accountId;
-        }
-    
-        private void creditAccount(final long accountId, final DslParams params)
-        {
-            final BigDecimal amountToCredit = params.valueAsBigDecimal("balance");
-            if (amountToCredit != null && amountToCredit.compareTo(BigDecimal.ZERO) != 0)
-            {
-                systemDriver.getAdminApiDriver().creditAccount(accountId, amountToCredit, "Deposit");
-            }
+            systemDriver.getAdminApiDriver().creditAccount(accountId, amountToCredit, "Deposit");
         }
     }
+}
+```
 
 ## DslParams
 
@@ -126,44 +131,54 @@ Both RequiredParam and OptionalParam support enumerating the valid values that c
 
 Both RequiredParam and OptionalParam also support multiple values being passed in. For example, the activateInstruments() DSL method supports passing multiple instrument names in:
 
-    public void activateInstruments(final String... args)
+```java
+public void activateInstruments(final String... args)
+{
+    final DslParams dslParams = new DslParams(args, new RequiredParam("instrument").setAllowMultipleValues());
+    for (final String instrumentAlias : dslParams.values("instrument"))
     {
-        final DslParams dslParams = new DslParams(args, new RequiredParam("instrument").setAllowMultipleValues());
-        for (final String instrumentAlias : dslParams.values("instrument"))
+        final InstrumentDetails instrumentDetails = testContext.getInstrument(instrumentAlias);
+        if (instrumentDetails != null)
         {
-            final InstrumentDetails instrumentDetails = testContext.getInstrument(instrumentAlias);
-            if (instrumentDetails != null)
-            {
-                activateInstrument(instrumentDetails);
-            }
+            activateInstrument(instrumentDetails);
         }
     }
+}
+```
 
 This can be called using a comma separated list of values in one parameter or multiple parameters:
 
-    adminApi.activateInstruments("FTSE100, DAX");
-    adminApi.activateInstruments("instrument: FTSE100, DAX");
-    adminApi.activateInstruments("instrument: FTSE100", "instrument: DAX");
+```java
+adminApi.activateInstruments("FTSE100, DAX");
+adminApi.activateInstruments("instrument: FTSE100, DAX");
+adminApi.activateInstruments("instrument: FTSE100", "instrument: DAX");
+```
 
 Note that you need to be a little careful when calling a method that allows multiple values for a required parameter that is followed by another required parameter. For example, take this specification:
 
-    public void dslMethod(final String... args)
-    {
-        final DslParams dslParams = new DslParams(args, 
-                                                  new RequiredParam("apples").setAllowMultipleValues(),
-                                                  new RequiredParam("oranges"));
-    }
+```java
+public void dslMethod(final String... args)
+{
+    final DslParams dslParams = new DslParams(args, 
+                                              new RequiredParam("apples").setAllowMultipleValues(),
+                                              new RequiredParam("oranges"));
+}
+```
 
 The following is a valid call. DslParams assigns each argument passed into the method to the 'apples' DSL parameter until it reaches the first parameter that is named and isn't named 'apples', i.e. the first one named 'oranges'. All the rest will be assigned to the oranges DSL parameter as there are no more parameters named anything other than 'oranges'. Basically, required parameters need to appear in order, not necessarily in the exact position. Also, you need to name the first parameter that follows the end of a multiple value sequence in order to break the sequence, even if the next parameter is a required parameter.
 
-    dslObject.dslMethod("cox", "apples: braeburn", "apples: bramley, pippin", "dabinett",
-                        "oranges: mandarin", "valencia", "oranges: hamlin, gardner", "joppa");
+```java
+dslObject.dslMethod("cox", "apples: braeburn", "apples: bramley, pippin", "dabinett",
+                    "oranges: mandarin", "valencia", "oranges: hamlin, gardner", "joppa");
+```
 
 ## Single RequiredParam shortcut
 
 If you only have one required parameter in a DSL method, there is a shortcut for specifying its name, creating a DslParams object and getting the value out of it:
 
-    final String userNameAlias = DslParams.getSingleRequiredParamValue(args, "userName");
+```java
+final String userNameAlias = DslParams.getSingleRequiredParamValue(args, "userName");
+```
 
 ## SimpleDSL library
     
