@@ -41,9 +41,3 @@ If the differences between the levels of abstraction are large, we'll usually cr
 
     tradingUI.dealTicket.typeIntoField("stopLossOffset: BACKSPACE");
     tradingUI.dealTicket.checkEstimatedStopLossPrices("HIDDEN");
-
-## Deviations from the DSL
-
-Something we've found difficult to test using the DSL is certain FIX protocol messages. FIX messages are basically a series of key-value pairs, which would normally fit perfectly with the DSL params pattern. The trouble is the FIX protocol allows you to group fields together and repeat whole groups. SimpleDSL doesn't support grouping fields, so there's no way to identify which field is from which group. This has resulted in us deviating from SimpleDSL for those DSL methods. In those cases, we use a fluent-style interface, but it's harder to read and doesn't 'fit' with the rest of the tests.
-
-Sometimes, we want to repeat the same sequence of DSL calls in different tests. We're effectively defining a mini-workflow. If we can, and it makes sense, we'll pull these into a higher-level DSL method. But occasionally that doesn't make sense (e.g. if the calls span different DSL methods), so if the workflow is restricted to one test class, we'll just use a private method. Again, private methods don't follow the principles of SimpleDSL, but if it cuts down on lots of duplicate code and enables you to see the wood for the trees, then it's just about acceptable.
